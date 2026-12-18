@@ -9,7 +9,7 @@ During the crawling, it will minified the result by truncating to 5 decimal plac
 Links are in format:
 - MTR: `https://hkbus.github.io/route-waypoints/{LINE_CODE}.json`
 - LRT: `https://hkbus.github.io/route-waypoints/{LINE_NUMBER}_{[O|I]}.json`
-- Ferry: `https://hkbus.github.io/route-waypoints/{ROUTE_ID}.json`
+- Ferry: `https://hkbus.github.io/route-waypoints/{ROUTE_ID}.json` (also as `{GTFS_ID}-{[O|I]}.json`, one file per direction)
 - Everything else: `https://hkbus.github.io/route-waypoints/{GTFS_ID}-{[O|I]}.json`
 
 Example link: (https://hkbus.github.io/route-waypoints/1001-O.json)
