@@ -138,7 +138,11 @@ def write_ferry_waypoints():
         with open(src, encoding="utf-8") as f:
             data = json.load(f)
         lines = data["features"][0]["geometry"]["coordinates"]
-        a, b = stops[seq[0]]["location"], stops[seq[-1]]["location"]
+        a = stops.get(seq[0], {}).get("location")
+        b = stops.get(seq[-1], {}).get("location")
+        if not a or not b:
+            continue
+
         def d(p, s): return _haversine(p[1], p[0], s["lat"], s["lng"])
         if (d(lines[0][0], a) + d(lines[-1][-1], b)
                 > d(lines[0][0], b) + d(lines[-1][-1], a)):
