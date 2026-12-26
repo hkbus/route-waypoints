@@ -9,7 +9,6 @@ import io
 import glob
 import math
 import shutil
-import functools
 import geopandas
 from collections import defaultdict
 from tempfile import TemporaryDirectory
@@ -54,16 +53,11 @@ def _haversine(lat1, lon1, lat2, lon2):
     return 2 * 6371000 * math.asin(math.sqrt(a))
 
 
-@functools.lru_cache
-def fetch_route_fare_list():
-    return requests.get(ROUTE_FARE_LIST_URL, timeout=120).json()
-
-
 def fetch_direction_index():
     """(ROUTE_ID, co) -> [(bound, lat, lng)] first stop of each O/I direction."""
     index = defaultdict(list)
     try:
-        rfl = fetch_route_fare_list()
+        rfl = requests.get(ROUTE_FARE_LIST_URL, timeout=120).json()
         stops = rfl["stopList"]
         for v in rfl["routeList"].values():
             for co in v.get("co", [])[:1]:
@@ -125,7 +119,7 @@ def write_ferry_waypoints():
     """The app fetches ferries as {gtfsId}-{O|I}.json, like buses, but ferry/
     is keyed by route code and its lines run one way. Write each direction
     under the app's name, drawn from its first stop to its last."""
-    rfl = fetch_route_fare_list()
+    rfl = requests.get(ROUTE_FARE_LIST_URL, timeout=120).json()
     stops = rfl["stopList"]
     for v in rfl["routeList"].values():
         co = v["co"][0]
