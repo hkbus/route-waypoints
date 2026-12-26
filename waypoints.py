@@ -115,6 +115,37 @@ def assign_directions(features, direction_index):
     return [(x or seq(f)) for x, f in zip(r, features)]
 
 
+def write_ferry_waypoints():
+    """The app fetches ferries as {gtfsId}-{O|I}.json, like buses, but ferry/
+    is keyed by route code and its lines run one way. Write each direction
+    under the app's name, drawn from its first stop to its last."""
+    rfl = requests.get(ROUTE_FARE_LIST_URL, timeout=120).json()
+    stops = rfl["stopList"]
+    for v in rfl["routeList"].values():
+        co = v["co"][0]
+        bound = v.get("bound", {}).get(co)
+        seq = v.get("stops", {}).get(co)
+        src = "ferry/" + v["route"] + ".json"
+        if (co not in ("sunferry", "fortuneferry", "hkkf") or not v.get("gtfsId")
+                or bound not in ("O", "I") or not seq or not os.path.exists(src)):
+            continue
+        with open(src, encoding="utf-8") as f:
+            data = json.load(f)
+        lines = data["features"][0]["geometry"]["coordinates"]
+        a = stops.get(seq[0], {}).get("location")
+        b = stops.get(seq[-1], {}).get("location")
+        if not a or not b:
+            continue
+
+        def d(p, s): return _haversine(p[1], p[0], s["lat"], s["lng"])
+        if (d(lines[0][0], a) + d(lines[-1][-1], b)
+                > d(lines[0][0], b) + d(lines[-1][-1], a)):
+            data["features"][0]["geometry"]["coordinates"] = [
+                line[::-1] for line in lines[::-1]]
+        with open("waypoints/" + v["gtfsId"] + "-" + bound + ".json", "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+
+
 os.makedirs("waypoints", exist_ok=True)
 direction_index = fetch_direction_index()
 
@@ -187,3 +218,7 @@ for file in glob.glob(r'./lrt/*.json'):
     shutil.copy(file, "waypoints")
 for file in glob.glob(r'./ferry/*.json'):
     shutil.copy(file, "waypoints")
+try:
+    write_ferry_waypoints()
+except Exception as e:
+    logging.warning(f"ferry waypoints skipped: {e}")
